@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var selectedWrong: Int = 0
     @State private var totalTryOutOf8: Int = 0
     @State private var buttonText: String = ""
+    @State private var tappedFlag: Int?
     
     var body: some View {
         ZStack{
@@ -35,8 +36,7 @@ struct ContentView: View {
             VStack {
                 Spacer()
                 Text("Guess the flag")
-                    .foregroundColor(.white)
-                    .font(.largeTitle.bold())
+                    .titleStyle()
                 
                 VStack(spacing: 15){
                     
@@ -51,12 +51,21 @@ struct ContentView: View {
                     ForEach(0...2, id: \.self) { index in
                         
                         Button() {
+                            withAnimation {
+                                tappedFlag = index
+                            }
                             flagTapped(index)
                         } label: {
-                            Image(countries[index])
-                                .clipShape(Capsule())
-                                .shadow(radius: 5)
+                            FlagImage(flag: countries[index])
+                                .rotation3DEffect(
+                                    .degrees(tappedFlag == index ? 360 : 0),
+                                    axis: (x: 0, y: 1, z: 0)
+                                )
+                                .opacity(tappedFlag == nil || tappedFlag == index ? 1 : 0.25)
+                                .blur(radius: tappedFlag == nil || tappedFlag == index ? 0 : 3)
                         }
+                        .scaleEffect(tappedFlag == nil || tappedFlag == index ? 1 : 0.75)
+                        .disabled(tappedFlag != nil)
                         
                     }
                     
@@ -88,7 +97,6 @@ struct ContentView: View {
                 Text(messageAlert)
             }
             
-            
         }
         
     }
@@ -98,7 +106,6 @@ struct ContentView: View {
             titleAlert = "Correct"
             userScore += 1
             messageAlert = "keep Going, your score is \(userScore)"
-            countries.remove(at: correctAnswer)
             
         } else {
             buttonText = "Never Give Up"
@@ -107,9 +114,11 @@ struct ContentView: View {
             selectedWrong = index
             messageAlert = "That's the flag of \(countries[selectedWrong]) \n Your score is \(userScore)"
         }
-        showingAlert = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            showingAlert = true
+        }
         totalTryOutOf8 += 1
-        
+            
         if totalTryOutOf8 == 8 {
             buttonText = "Done"
             titleAlert = "Congratulations!!!"
@@ -117,9 +126,16 @@ struct ContentView: View {
             
         }
     }
+        
     
     func askQuestion() {
+        if tappedFlag == correctAnswer {
+            countries.remove(at: correctAnswer)
+        }
+        
         countries.shuffle()
+        correctAnswer = Int.random(in: 0...2)
+        tappedFlag = nil
         
         if totalTryOutOf8 == 8 {
             restart()
@@ -131,6 +147,38 @@ struct ContentView: View {
         countries.shuffle()
         userScore = 0
         totalTryOutOf8 = 0
+    }
+}
+
+//Custom View
+//struct FlagImage: View {
+//    let flag: String
+//    
+//    var body: some View {
+//        Image(flag)
+//            .clipShape(Capsule())
+//            .shadow(radius: 5)
+//    }
+//    
+////    init(_ flag: String) {
+////            self.flag = flag
+////        }
+//    
+//}
+
+//Custom Modifier
+struct CustomViewModifier : ViewModifier {
+    
+    func body(content: Content) -> some View {
+        content
+            .font(.largeTitle)
+            .foregroundStyle(.blue)
+    }
+}
+
+extension View {
+    func titleStyle() -> some View {
+        modifier(CustomViewModifier())
     }
 }
 
